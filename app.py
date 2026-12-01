@@ -16,8 +16,8 @@ ROOT = Path(__file__).parent
 MODEL_PATH = ROOT / "models" / "xgb_pretrip.json"
 METRICS_PATH = ROOT / "models" / "metrics.json"
 ZONES_PATH = ROOT / "data" / "taxi_zones.csv"
+CATS_PATH = ROOT / "models" / "categories.json"
 
-ZONE_IDS = list(range(1, 266))
 FEATURES = ["PULocationID", "DOLocationID", "pickup_hour", "pickup_dayofweek", "is_weekend"]
 FEATURE_LABELS = ["Pickup zone", "Drop-off zone", "Time of day", "Day of week", "Weekend"]
 
@@ -95,11 +95,19 @@ def load_metrics():
     return {}
 
 
+@st.cache_data
+def load_categories():
+    """Zone IDs the model saw in training (pickup and drop-off lists differ slightly)."""
+    c = json.loads(CATS_PATH.read_text())
+    return {k: pd.Index(v, dtype="int16") for k, v in c.items()}
+
+
 def make_frame(pu, do, hours, dow):
     hours = list(hours)
+    cats = load_categories()
     return pd.DataFrame({
-        "PULocationID": pd.Categorical([pu] * len(hours), categories=ZONE_IDS),
-        "DOLocationID": pd.Categorical([do] * len(hours), categories=ZONE_IDS),
+        "PULocationID": pd.Categorical([pu] * len(hours), categories=cats["PULocationID"]),
+        "DOLocationID": pd.Categorical([do] * len(hours), categories=cats["DOLocationID"]),
         "pickup_hour": pd.array(hours, dtype="int8"),
         "pickup_dayofweek": pd.array([dow] * len(hours), dtype="int8"),
         "is_weekend": pd.array([int(dow >= 5)] * len(hours), dtype="int8"),
@@ -125,7 +133,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-if not MODEL_PATH.exists():
+if not (MODEL_PATH.exists() and CATS_PATH.exists()):
     st.error("The trained model file is missing. In a terminal, in this folder, run: "
              "`python train_model.py` (takes 10 to 20 minutes), then refresh this page.")
     st.stop()
@@ -133,7 +141,9 @@ if not MODEL_PATH.exists():
 zones = load_zones()
 label_of = dict(zip(zones["LocationID"], zones["label"]))
 id_of = {v: k for k, v in label_of.items()}
-labels = zones["label"].tolist()
+cats = load_categories()
+pu_labels = zones.loc[zones["LocationID"].isin(cats["PULocationID"]), "label"].tolist()
+do_labels = zones.loc[zones["LocationID"].isin(cats["DOLocationID"]), "label"].tolist()
 model = load_model()
 metrics = load_metrics()
 mae = metrics.get("test_mae", 4.29)
@@ -152,8 +162,8 @@ left, right = st.columns([1.05, 1], gap="large")
 with left:
     with st.container(border=True, key="trip"):
         st.markdown('<div class="h2" style="margin-top:.2rem">Your trip</div>', unsafe_allow_html=True)
-        pu_label = st.selectbox("Pickup zone", labels, key="pu")
-        do_label = st.selectbox("Drop-off zone", labels, key="do")
+        pu_label = st.selectbox("Pickup zone", pu_labels, key="pu")
+        do_label = st.selectbox("Drop-off zone", do_labels, key="do")
         c1, c2 = st.columns(2)
         day = c1.date_input("Date", value=dt.date(2026, 5, 20))
         time = c2.time_input("Time", value=dt.time(14, 0), step=3600)
