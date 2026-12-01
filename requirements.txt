@@ -4,3 +4,6 @@ pyarrow
 scikit-learn
 matplotlib
 jupyter
+streamlit
+xgboost
+plotly

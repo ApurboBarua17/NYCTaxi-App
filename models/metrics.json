@@ -1,0 +1,11 @@
+{
+  "test_mae": 4.327004432678223,
+  "test_rmse": 7.6786564768393335,
+  "test_r2": 0.7940916419029236,
+  "trips_total": 3899097,
+  "trips_train": 2729367,
+  "trips_test": 584865,
+  "trees": 1000,
+  "avg_fare_train": 21.553428649902344,
+  "quick_sample": false
+}

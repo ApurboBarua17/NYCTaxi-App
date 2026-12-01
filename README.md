@@ -19,7 +19,8 @@ Each model is trained two ways:
 | `notebooks/NYC_Yellow_Taxi_Random_Forest.ipynb` | Notebook version of the random forest work | Zhanel |
 | `linear_models.py` | Linear, Ridge, Lasso and logistic regression (runnable script) | Apurbo |
 | `notebooks/linear/` | Notebook version of the linear models (calls `linear_models.py`) | Apurbo |
-| `data/` | Put the dataset here (see below) | |
+| `app.py`, `train_model.py` | Streamlit fare estimator and the script that trains its model | Team |
+| `data/` | Put the dataset here (see below). `taxi_zones.csv` has the zone names for the app | |
 | `results/` | Tables and plots are saved here when you run the code (not saved to git) | |
 
 ## The data
@@ -200,7 +201,15 @@ Where the trip starts and ends matters far more than when. The notebook also pre
 
 ### Streamlit app
 
-Coming next: a small web app where you pick a pickup zone, drop-off zone and time and get the predicted fare, using the XGBoost pre-trip model.
+A small web app: pick a pickup zone, drop-off zone, date and time, and it shows the estimated fare, how the fare changes through the day, and why (SHAP). It uses the pre-trip XGBoost model, with the same settings and split as `notebooks/boosting/XGBoost_Pre_trip_SHAP.ipynb`.
+
+```
+pip install -r requirements.txt
+python train_model.py        # first time only: trains the model, about 5 to 15 minutes, needs data/yellow_tripdata_2026-05.parquet
+streamlit run app.py
+```
+
+`train_model.py` saves `models/xgb_pretrip.json` and `models/metrics.json`. If those two files are already in the repo, skip the training step and just run `streamlit run app.py`. Use `python train_model.py --sample 300000` for a quick test run.
 
 ## Notes
 - The raw "May 2026" file contains some trips with wrong dates (for example 2009). `linear_models.py` drops every trip whose pickup is outside May 2026 (`--all-dates` turns this off). Any notebook that uses this file should do the same, so all models are scored on the same trips.
